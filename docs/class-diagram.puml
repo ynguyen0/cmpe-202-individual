@@ -1,0 +1,122 @@
+@startuml
+title Event Stream Analyzer - proposed architecture (step 3)
+skinparam classAttributeIconSize 0
+hide empty members
+
+class AnalyzerApplication <<composition root>>
+class CliOptions
+class AnalyzerRunner
+AnalyzerApplication ..> CliOptions
+AnalyzerApplication ..> AnalyzerRunner : constructs / wires dependencies
+
+package parsing {
+  interface LineParser <<Strategy>> {
+    +parse(line): Optional<Map<String, String>>
+  }
+  class KeyValueLineParser <<ConcreteStrategy>>
+  KeyValueLineParser ..|> LineParser
+}
+
+package classification {
+  interface RecordClassifier <<Handler>> {
+    +classify(fields): Optional<EventRecord>
+  }
+  class ClassificationChain <<Chain of Responsibility>>
+  class SensorRecordClassifier <<ConcreteHandler>>
+  class DeviceRecordClassifier <<ConcreteHandler>>
+  class AccessRecordClassifier <<ConcreteHandler>>
+  ClassificationChain ..|> RecordClassifier
+  ClassificationChain o--> "1..*" RecordClassifier : ordered handlers
+  SensorRecordClassifier ..|> RecordClassifier
+  DeviceRecordClassifier ..|> RecordClassifier
+  AccessRecordClassifier ..|> RecordClassifier
+}
+
+package model {
+  interface EventRecord
+  class SensorReading <<record>> {
+    sensor: String
+    reading: double
+  }
+  class DeviceEvent <<record>> {
+    device: String
+    severity: Severity
+  }
+  class AccessRecord <<record>> {
+    user: String
+    door: String
+    result: AccessResult
+    durationMs: long
+  }
+  enum Severity {
+    CRITICAL
+    ERROR
+    WARN
+    INFO
+  }
+  enum AccessResult {
+    GRANTED
+    DENIED
+  }
+  SensorReading ..|> EventRecord
+  DeviceEvent ..|> EventRecord
+  AccessRecord ..|> EventRecord
+  DeviceEvent --> Severity
+  AccessRecord --> AccessResult
+}
+SensorRecordClassifier ..> SensorReading : creates
+DeviceRecordClassifier ..> DeviceEvent : creates
+AccessRecordClassifier ..> AccessRecord : creates
+
+package aggregation {
+  interface "Aggregator<T extends EventRecord>" as Aggregator {
+    +accept(record: T): void
+    +snapshot(): Report
+  }
+  class SensorAggregator
+  class DeviceAggregator
+  class AccessAggregator
+  class RecordDispatcher {
+    +register(type: Class<T>, aggregator: Aggregator<T>): void
+    +dispatch(record: EventRecord): void
+  }
+  SensorAggregator ..|> Aggregator : T = SensorReading
+  DeviceAggregator ..|> Aggregator : T = DeviceEvent
+  AccessAggregator ..|> Aggregator : T = AccessRecord
+  RecordDispatcher o--> "1..*" Aggregator : typed class bindings
+}
+
+package output {
+  class Report <<record>> {
+    name: String
+    data: Map<String, Object>
+  }
+  interface ReportWriter <<Strategy>> {
+    +write(outdir: Path, reports: List<Report>): void
+  }
+  class JsonReportWriter <<ConcreteStrategy>>
+  JsonReportWriter ..|> ReportWriter
+  ReportWriter ..> Report
+}
+Aggregator ..> Report : produces
+AnalyzerRunner --> CliOptions
+AnalyzerRunner --> LineParser : parsing strategy
+AnalyzerRunner --> ClassificationChain
+AnalyzerRunner --> RecordDispatcher
+AnalyzerRunner o--> "1..*" Aggregator : collects snapshots
+AnalyzerRunner o--> "1..*" ReportWriter : output strategies
+AnalyzerApplication ..> KeyValueLineParser : configures
+AnalyzerApplication ..> ClassificationChain : registers handlers
+AnalyzerApplication ..> RecordDispatcher : registers aggregators
+AnalyzerApplication ..> JsonReportWriter : configures
+
+note bottom of ClassificationChain
+  First valid match wins.
+  Proposed order: sensor, device, access.
+  Unmatched lines are skipped silently.
+end note
+note bottom of RecordDispatcher
+  Class<T> binding performs a checked cast.
+  No category-specific switch in the runner.
+end note
+@enduml
