@@ -55,7 +55,7 @@ The timestamp and extra fields do not need to be carried into these models becau
 
 Report names are `sensors`, `devices`, and `access`. A writer adds its format extension. Report data uses the assignment's field names. Sensor calculations retain precision until report construction, where decimal results are rounded and whole-number results are normalized. Jackson handles serialization rather than statistical calculations. Empty aggregators return an empty map so their output is exactly an empty JSON object in meaning.
 
-`SensorAggregator` converts validated doubles with `BigDecimal.valueOf`, retains decimal readings per sensor, and sorts a copy at snapshot time. It computes sums, median, and squared deviations without double overflow, using `DECIMAL128` for division and square root. It rounds only final report statistics with `HALF_UP` and normalizes whole numbers to scale zero. Each sensor's statistics map and the top-level report map are immutable. `Report` copies the outer map; each aggregator is responsible for detaching its nested values.
+`SensorAggregator` converts validated doubles with `BigDecimal.valueOf`, retains decimal readings per sensor, and sorts a copy at snapshot time. It calculates the sum, median, and population variance numerator with exact decimal arithmetic. It divides directly to the reported mean and uses a scaled integer square root to resolve the standard deviation's rounding boundary. Final statistics use `HALF_UP` and whole numbers have scale zero. Each sensor's statistics map and the top-level report map are immutable. `Report` copies the outer map; each aggregator is responsible for detaching its nested values.
 
 ## Pattern 1: Strategy
 
@@ -129,7 +129,7 @@ Do not use a sealed record hierarchy or exhaustive category switches: both would
 | --- | --- | --- | --- |
 | Network logs | `NetworkLog`, `NetworkLogClassifier`, `NetworkLogAggregator`, and a `NetworkLogReport` schema model mapped into `Report("network", data)` | Supply an explicit classifier list and register its typed aggregator binding and snapshot source in `AnalyzerApplication` | Parser, chain traversal, dispatcher, existing aggregators, and generic JSON writer stay reusable |
 | JSON Lines input | `JsonLinesParser implements LineParser`, producing the same field map | Select the parser in `AnalyzerApplication`; extend CLI options if users must select the format | Classifiers, aggregators, and writers remain reusable |
-| CSV in addition to JSON | `CsvReportWriter implements ReportWriter`, defining table layouts and escaping | Supply a list of writers to the runner and invoke each writer for the same snapshots | Parsing, classification, aggregation, and existing JSON writer remain reusable |
+| CSV in addition to JSON | `CsvReportWriter implements ReportWriter`, defining table layouts and escaping | Register both writers in the existing list in `AnalyzerApplication` | Parsing, classification, aggregation, and existing JSON writer remain reusable |
 
 To make simultaneous output formats available without changing runner logic later, the runner accepts `List<ReportWriter>` from the start, initially containing only `JsonReportWriter`. CSV layout rules belong to the future CSV implementation; no additional format is implemented in this step.
 
@@ -143,7 +143,7 @@ To make simultaneous output formats available without changing runner logic late
 6. Test the runner with injected strategies and temporary files, then verify the packaged CLI.
 7. Update the UML and this document to match actual code before producing `docs/design.pdf`.
 
-The accompanying [PlantUML class diagram](class-diagram.puml) labels both patterns and shows the major relationships. The class diagram is split into orchestration, classification, and aggregation sheets for readability; most private helpers and internal maps are omitted. The PDF is rebuilt from `build_design.py` and the three `uml-*.svg` renderings.
+The accompanying [PlantUML class diagram](class-diagram.puml) labels both patterns and shows the major relationships. The class diagram is split into orchestration, classification, and aggregation sheets for readability; most private helpers and internal maps are omitted. The design PDF uses prose from `build_design.py` and includes all three UML sheets.
 
 ## Device and access aggregation (step 8)
 
@@ -171,7 +171,8 @@ class bindings, and invokes `AnalyzerRunner`. It returns 0 on success, 2 on usag
 errors, and 1 on I/O failures. `main` forwards this status to `System.exit`.
 Configuration/programming errors are not swallowed as malformed-line failures.
 
-The runner reads UTF-8 lines through a buffered reader and closes it before
+The runner reads UTF-8 lines through a buffered reader, discards lines containing
+encoding errors, and closes the reader before
 collecting report snapshots and calling each configured writer. `JsonReportWriter`
 creates the output directory, serializes report data (not the Report wrapper), and
 writes all report files with two-space object/array indentation. Empty reports

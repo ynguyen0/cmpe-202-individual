@@ -22,7 +22,7 @@ It also launches the packaged JAR for integration tests. `mvn test` runs only th
 unit/component suite. See [test coverage and sample calculations](docs/test-verification.md)
 for the verification checklist and independently calculated expected reports.
 
-The full suite currently passes 146 tests (143 unit/component cases and 3 packaged-JAR cases).
+The full suite passes 149 tests (146 unit/component cases and 3 packaged-JAR cases).
 
 ## Run
 
@@ -42,9 +42,10 @@ as needed; existing report files are overwritten.
 
 The command creates `sensors.json`, `devices.json`, and `access.json`, including
 `{}` for categories with no valid records. JSON is UTF-8 with two-space indentation.
-Successful runs are silent and exit with code 0. Malformed or unrecognized lines
-are silently skipped. Usage errors exit with code 2; input/output failures exit
-with code 1 and a clear message on stderr. A failure during writing can leave
+Successful runs are silent and exit with code 0. Malformed or unrecognized lines,
+including lines containing invalid UTF-8, are silently skipped. Usage errors exit
+with code 2. Input/output failures exit with code 1 and a clear message on stderr.
+A failure during writing can leave
 some output files updated; the three-file write is not transactional.
 
 ## Project structure
@@ -115,9 +116,9 @@ minimum, median, average, maximum, and `std_dev`. No readings produces an empty 
 Median selects the middle sorted value for odd groups and averages the two
 middle values for even groups. Standard deviation uses the population formula
 `sqrt(sum((x - mean)^2) / N)`, dividing by N rather than N-1. Readings are retained for sorting. Decimal
-arithmetic avoids overflow in intermediate sums and squares; division and square
-root use `DECIMAL128` precision. Final values use `HALF_UP` rounding to one decimal,
-with whole numbers and zero normalized for JSON output. Snapshots do not mutate
+arithmetic keeps the sums and squares exact after the readings are converted from
+`double`. Final values use `HALF_UP` rounding to one decimal, with whole numbers
+and zero normalized for JSON output. Snapshots do not mutate
 accumulated readings and remain unchanged when additional readings arrive.
 
 ## Accepted behavior

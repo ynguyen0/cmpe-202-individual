@@ -100,6 +100,22 @@ class SensorAggregatorTest {
     }
 
     @Test
+    void roundsOnlyAfterLocatingTheExactHalfwayBoundary() {
+        add("average", 0.15, 0.15, 0.3, -1e-40);
+        assertStats("average", 4, "0", "0.2", "0.1", "0.3", "0.1");
+
+        add("deviation", 0.1, 1e-40);
+        assertStats("deviation", 2, "0", "0.1", "0.1", "0.1", "0");
+    }
+
+    @Test
+    void largeStatisticsKeepAllDigitsThroughFinalRounding() {
+        add("large", 0, 0, 1e40);
+        assertStats("large", 3, "0", "0", "3333333333333333333333333333333333333333.3",
+                "10000000000000000000000000000000000000000", "4714045207910316829338962414032326928565.6");
+    }
+
+    @Test
     void snapshotsAreRepeatableDetachedAndImmutable() {
         add("s", 1, 3);
         Report before = aggregator.snapshot();
