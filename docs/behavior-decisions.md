@@ -1,6 +1,6 @@
 # Behavior decisions
 
-Status: accepted for implementation in step 4. These decisions resolve ambiguities before parser, classifier, aggregator, and output tests are written. They specify intended behavior; processing is not yet implemented.
+Status: accepted in step 4. Parsing and classification decisions are implemented and tested through step 6. Aggregation and output decisions remain the contract for later steps.
 
 ## Numeric formatting and rounding
 
