@@ -36,3 +36,10 @@ The planned `--file` and `--outdir` arguments are not implemented yet.
 - `docs/`: future design PDF and UML source
 
 Only Jackson is included for core application functionality. JUnit is test-scoped.
+
+## Architecture
+
+See [the proposed architecture and pattern decisions](docs/architecture.md) and
+[the UML class diagram source](docs/class-diagram.puml). The design uses Strategy
+for input/output formats and Chain of Responsibility for classification.
+These documents describe planned components; the application remains a scaffold.
