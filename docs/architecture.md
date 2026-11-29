@@ -1,6 +1,6 @@
 # Event Stream Analyzer architecture
 
-Status: target design with parsing, typed models, classification, and all three aggregators implemented through step 8. `Aggregator` and format-neutral `Report` contracts are also implemented. The CLI remains a scaffold; orchestration, routing, and output writing are planned. The final design PDF will be prepared after the implementation and diagram agree.
+Status: architecture implemented through step 9, including the CLI, orchestration, typed routing, and JSON output. The final design PDF will be prepared after the implementation and diagram agree.
 
 ## Problem and processing flow
 
@@ -29,7 +29,7 @@ All packages below are relative to `edu.sjsu.cmpe202.analyzer`.
 | --- | --- | --- |
 | root | `AnalyzerApplication` | Composition root: create dependencies, register handlers and aggregators, call the runner, and translate its status into a process exit code |
 | cli | `CliOptions` | Parse `--file` and `--outdir`; hold input and output paths |
-| root | `AnalyzerRunner` | Own the buffered reading loop and coordinate the pipeline; return an exit status and report application-level failures |
+| root | `AnalyzerRunner` | Own the buffered reading loop and coordinate the pipeline; propagate I/O failures to the application entry point |
 | parsing | `LineParser` | Strategy contract: `Optional<Map<String, String>> parse(String line)` |
 | parsing | `KeyValueLineParser` | Tokenize quoted/unquoted key-value input and reject syntactically malformed lines |
 | classification | `RecordClassifier` | Contract: `Optional<EventRecord> classify(Map<String, String> fields)` |
@@ -131,7 +131,7 @@ Do not use a sealed record hierarchy or exhaustive category switches: both would
 | JSON Lines input | `JsonLinesParser implements LineParser`, producing the same field map | Select the parser in `AnalyzerApplication`; extend CLI options if users must select the format | Classifiers, aggregators, and writers remain reusable |
 | CSV in addition to JSON | `CsvReportWriter implements ReportWriter`, defining table layouts and escaping | Supply a list of writers to the runner and invoke each writer for the same snapshots | Parsing, classification, aggregation, and existing JSON writer remain reusable |
 
-To make simultaneous output formats available without changing runner logic later, the runner should accept `List<ReportWriter>` from the start, initially containing only `JsonReportWriter`. CSV layout rules belong to the future CSV implementation; no additional format is implemented in this step.
+To make simultaneous output formats available without changing runner logic later, the runner accepts `List<ReportWriter>` from the start, initially containing only `JsonReportWriter`. CSV layout rules belong to the future CSV implementation; no additional format is implemented in this step.
 
 ## Implementation and verification checkpoints
 
@@ -161,5 +161,19 @@ flag lists are sorted and unique. No access records produces an empty report map
 
 Both aggregators return detached immutable nested snapshots and use long event
 counts. Access durations retain the full signed long range without arithmetic
-on the durations themselves. All three aggregators are ready for routing and
+on the durations themselves. All three aggregators are connected through typed routing and
 writer integration; they do not perform file I/O.
+
+## CLI and JSON integration (step 9)
+
+`AnalyzerApplication.run` parses options, constructs fresh aggregators and their
+class bindings, and invokes `AnalyzerRunner`. It returns 0 on success, 2 on usage
+errors, and 1 on I/O failures. `main` forwards this status to `System.exit`.
+Configuration/programming errors are not swallowed as malformed-line failures.
+
+The runner reads UTF-8 lines through a buffered reader and closes it before
+collecting report snapshots and calling each configured writer. `JsonReportWriter`
+creates the output directory, serializes report data (not the Report wrapper), and
+writes all report files with two-space object/array indentation. Empty reports
+are written as `{}` followed by a newline. Existing files are replaced. Output is
+not transactional across files, so a write error may leave partial results.
