@@ -1,15 +1,13 @@
-# Event Stream Analyzer
+# CMPE 202 Individual Project: Event Stream Analyzer
 
-Java command-line project for analyzing IoT and smart-building event records.
-The application reads mixed event records and writes sensor, device, and access
+Java command-line application for analyzing IoT and smart-building event records.
+The app reads mixed event records and writes sensor, device, and access
 reports as JSON. Parsing, classification, aggregation, and CLI output are implemented.
 
 ## Requirements
 
 - JDK 17 or newer
 - Maven 3.8 or newer
-
-The compiler targets Java 17, even when Maven runs on a newer JDK.
 
 ## Build and test
 
@@ -30,7 +28,7 @@ The full suite passes 149 tests (146 unit/component cases and 3 packaged-JAR cas
 java -jar target/analyzer.jar --file examples/events.txt --outdir results/
 ```
 
-For the assignment's exact sample input:
+For the assignment's sample input:
 
 ```sh
 java -jar target/analyzer.jar --file examples/assignment-sample.txt --outdir target/sample-results
@@ -153,14 +151,9 @@ UTF-8 input reading and passes them to the configured output strategies.
 ## Design document sources
 
 `docs/design.pdf` includes the problem statement, both pattern analyses, extension
-scenarios, and three UML sheets. Its original prose source is `docs/build_design.py`;
+scenarios, and three UML sheets. 
 `docs/class-diagram.puml` is the editable diagram source, with rendered `uml-*.svg`
-files alongside it. The UML sheets use larger landscape pages to keep class names
-and relationships readable when zoomed or printed at their native size.
-
-The submitted PDF was separately formatted. The optional script produces
-`docs/design-generated.pdf` and preserves `docs/design.pdf`. These tools
-are not application dependencies:
+files alongside it. 
 
 ```sh
 python3 -m pip install reportlab svglib pypdf
