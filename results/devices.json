@@ -1,0 +1,14 @@
+{
+  "by_device" : {
+    "thermostat-01" : {
+      "most_frequent_severity" : "INFO",
+      "total" : 1
+    }
+  },
+  "by_severity" : {
+    "INFO" : 1,
+    "CRITICAL" : 0,
+    "ERROR" : 0,
+    "WARN" : 0
+  }
+}
