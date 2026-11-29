@@ -1,122 +1,154 @@
-@startuml
-title Event Stream Analyzer - proposed architecture (step 3)
+@startuml orchestration
+!pragma layout smetana
 skinparam classAttributeIconSize 0
 hide empty members
-
-class AnalyzerApplication <<composition root>>
-class CliOptions
-class AnalyzerRunner
-AnalyzerApplication ..> CliOptions
-AnalyzerApplication ..> AnalyzerRunner : constructs / wires dependencies
-
-package parsing {
-  interface LineParser <<Strategy>> {
-    +parse(line): Optional<Map<String, String>>
-  }
-  class KeyValueLineParser <<ConcreteStrategy>>
-  KeyValueLineParser ..|> LineParser
+title UML 1 - orchestration and format strategies
+class AnalyzerApplication <<composition root>> {
+  +main(args): void
+  +run(args, errors): int
 }
-
-package classification {
-  interface RecordClassifier <<Handler>> {
-    +classify(fields): Optional<EventRecord>
-  }
-  class ClassificationChain <<Chain of Responsibility>>
-  class SensorRecordClassifier <<ConcreteHandler>>
-  class DeviceRecordClassifier <<ConcreteHandler>>
-  class AccessRecordClassifier <<ConcreteHandler>>
-  ClassificationChain ..|> RecordClassifier
-  ClassificationChain o--> "1..*" RecordClassifier : ordered handlers
-  SensorRecordClassifier ..|> RecordClassifier
-  DeviceRecordClassifier ..|> RecordClassifier
-  AccessRecordClassifier ..|> RecordClassifier
+class CliOptions <<record>> {
+  file: Path
+  outdir: Path
+  +parse(args): CliOptions
 }
-
-package model {
-  interface EventRecord
-  class SensorReading <<record>> {
-    sensor: String
-    reading: double
-  }
-  class DeviceEvent <<record>> {
-    device: String
-    severity: Severity
-  }
-  class AccessRecord <<record>> {
-    user: String
-    door: String
-    result: AccessResult
-    durationMs: long
-  }
-  enum Severity {
-    CRITICAL
-    ERROR
-    WARN
-    INFO
-  }
-  enum AccessResult {
-    GRANTED
-    DENIED
-  }
-  SensorReading ..|> EventRecord
-  DeviceEvent ..|> EventRecord
-  AccessRecord ..|> EventRecord
-  DeviceEvent --> Severity
-  AccessRecord --> AccessResult
+class AnalyzerRunner {
+  +run(options): void
 }
+interface LineParser <<Strategy>> {
+  +parse(line): Optional<Map<String, String>>
+}
+class KeyValueLineParser <<ConcreteStrategy>>
+interface RecordClassifier <<Handler>> {
+  +classify(fields): Optional<EventRecord>
+}
+class ClassificationChain <<Chain of Responsibility>>
+class RecordDispatcher {
+  +register(type: Class<T>, aggregator: Aggregator<T>): void
+  +dispatch(record: EventRecord): void
+}
+interface Aggregator <<generic T: EventRecord>> {
+  +accept(record: T): void
+  +snapshot(): Report
+}
+interface ReportWriter <<Strategy>> {
+  +write(outdir: Path, reports: List<Report>): void
+}
+class JsonReportWriter <<ConcreteStrategy>>
+AnalyzerApplication ..> CliOptions : parses
+AnalyzerApplication ..> AnalyzerRunner : constructs
+AnalyzerApplication ..> ClassificationChain : standard()
+AnalyzerApplication ..> RecordDispatcher : registers bindings
+AnalyzerRunner ..> CliOptions : run parameter
+AnalyzerRunner --> LineParser
+AnalyzerRunner --> RecordClassifier
+AnalyzerRunner --> RecordDispatcher
+AnalyzerRunner o--> "1..*" Aggregator : snapshots
+AnalyzerRunner o--> "1..*" ReportWriter
+KeyValueLineParser ..|> LineParser
+ClassificationChain ..|> RecordClassifier
+JsonReportWriter ..|> ReportWriter
+RecordDispatcher --> Aggregator : typed consumers (0..*)
+note bottom of AnalyzerApplication
+Creates the parser, writers, and three aggregators.
+Supplies the same aggregators to runner and dispatcher.
+Returns exit status; main calls System.exit.
+end note
+@enduml
+
+@startuml classification
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+hide empty members
+title UML 2 - classification chain and immutable records
+interface RecordClassifier <<Handler>> {
+  +classify(fields): Optional<EventRecord>
+}
+class ClassificationChain <<Chain of Responsibility>> {
+  +standard(): ClassificationChain
+}
+class SensorRecordClassifier <<ConcreteHandler>>
+class DeviceRecordClassifier <<ConcreteHandler>>
+class AccessRecordClassifier <<ConcreteHandler>>
+interface EventRecord
+class SensorReading <<record>> {
+  sensor: String
+  reading: double
+}
+class DeviceEvent <<record>> {
+  device: String
+  severity: Severity
+}
+class AccessRecord <<record>> {
+  user: String
+  door: String
+  result: AccessResult
+  durationMs: long
+}
+enum Severity {
+  CRITICAL
+  ERROR
+  WARN
+  INFO
+  +priority(): int
+}
+enum AccessResult {
+  GRANTED
+  DENIED
+}
+ClassificationChain ..|> RecordClassifier
+ClassificationChain o--> RecordClassifier : ordered list (0..*)
+SensorRecordClassifier ..|> RecordClassifier
+DeviceRecordClassifier ..|> RecordClassifier
+AccessRecordClassifier ..|> RecordClassifier
 SensorRecordClassifier ..> SensorReading : creates
 DeviceRecordClassifier ..> DeviceEvent : creates
 AccessRecordClassifier ..> AccessRecord : creates
-
-package aggregation {
-  interface "Aggregator<T extends EventRecord>" as Aggregator {
-    +accept(record: T): void
-    +snapshot(): Report
-  }
-  class SensorAggregator
-  class DeviceAggregator
-  class AccessAggregator
-  class RecordDispatcher {
-    +register(type: Class<T>, aggregator: Aggregator<T>): void
-    +dispatch(record: EventRecord): void
-  }
-  SensorAggregator ..|> Aggregator : T = SensorReading
-  DeviceAggregator ..|> Aggregator : T = DeviceEvent
-  AccessAggregator ..|> Aggregator : T = AccessRecord
-  RecordDispatcher o--> "1..*" Aggregator : typed class bindings
-}
-
-package output {
-  class Report <<record>> {
-    name: String
-    data: Map<String, Object>
-  }
-  interface ReportWriter <<Strategy>> {
-    +write(outdir: Path, reports: List<Report>): void
-  }
-  class JsonReportWriter <<ConcreteStrategy>>
-  JsonReportWriter ..|> ReportWriter
-  ReportWriter ..> Report
-}
-Aggregator ..> Report : produces
-AnalyzerRunner --> CliOptions
-AnalyzerRunner --> LineParser : parsing strategy
-AnalyzerRunner --> ClassificationChain
-AnalyzerRunner --> RecordDispatcher
-AnalyzerRunner o--> "1..*" Aggregator : collects snapshots
-AnalyzerRunner o--> "1..*" ReportWriter : output strategies
-AnalyzerApplication ..> KeyValueLineParser : configures
-AnalyzerApplication ..> ClassificationChain : registers handlers
-AnalyzerApplication ..> RecordDispatcher : registers aggregators
-AnalyzerApplication ..> JsonReportWriter : configures
-
+SensorReading ..|> EventRecord
+DeviceEvent ..|> EventRecord
+AccessRecord ..|> EventRecord
+DeviceEvent --> Severity
+AccessRecord --> AccessResult
 note bottom of ClassificationChain
-  First valid match wins.
-  Accepted order: sensor, device, access.
-  Unmatched lines are skipped silently.
+First valid match: sensor, device, access.
+Invalid candidates fall through; no match is skipped silently.
+The public constructor accepts an explicit ordered list.
 end note
-note bottom of RecordDispatcher
-  Class<T> binding performs a checked cast.
-  No category-specific switch in the runner.
+@enduml
+
+@startuml aggregation
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+hide empty members
+title UML 3 - typed aggregation and report data
+interface Aggregator <<generic T: EventRecord>> {
+  +accept(record: T): void
+  +snapshot(): Report
+}
+class SensorAggregator
+class DeviceAggregator
+class AccessAggregator
+class "AccessAggregator.DoorState" as DoorState <<private static>> {
+  durations: List<Long>
+  results: Map<AccessResult, Long>
+  deniedUsers: Map<String, Long>
+}
+class Report <<record>> {
+  name: String
+  data: Map<String, Object>
+}
+interface ReportWriter <<Strategy>>
+class JsonReportWriter <<ConcreteStrategy>>
+SensorAggregator ..|> Aggregator : T = SensorReading
+DeviceAggregator ..|> Aggregator : T = DeviceEvent
+AccessAggregator ..|> Aggregator : T = AccessRecord
+AccessAggregator *--> "0..*" DoorState : per door
+Aggregator ..> Report : produces snapshot
+ReportWriter ..> Report : consumes data
+JsonReportWriter ..|> ReportWriter
+note bottom of Report
+Copies the outer map.
+Aggregators detach and freeze nested values.
+Reports are sensors, devices, and access.
 end note
 @enduml

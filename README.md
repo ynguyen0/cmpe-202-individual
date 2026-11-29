@@ -51,18 +51,33 @@ some output files updated; the three-file write is not transactional.
 
 - `src/main/java/edu/sjsu/cmpe202/analyzer/`: entry point and packages for CLI, parsing, classification, models, aggregation, and output
 - `src/test/java/`: JUnit 5 tests
-- `src/test/resources/`: future test fixtures
+- `src/test/resources/`: independent expected sample reports
 - `examples/`: runnable sample input
-- `docs/`: future design PDF and UML source
+- `docs/`: design PDF, UML source, architecture decisions, and verification notes
 
 Only Jackson is included for core application functionality. JUnit is test-scoped.
 
 ## Architecture
 
-See [the proposed architecture and pattern decisions](docs/architecture.md) and
+See [the architecture and pattern decisions](docs/architecture.md) and
 [the UML class diagram source](docs/class-diagram.puml). The design uses Strategy
 for input/output formats and Chain of Responsibility for classification.
-These documents describe the architecture implemented through step 9. The final design PDF remains planned.
+The [design PDF](docs/design.pdf) presents the problem, pattern trade-offs, final UML,
+and concrete extension scenarios. The diagram source is editable in PlantUML.
+
+## Input syntax
+
+Each UTF-8 input line consists of whitespace-separated `key=value` fields. Values
+containing spaces use double quotes; escaped quotes are unsupported. For example:
+
+```text
+ts=2024-05-10T08:00:00Z sensor=temperature_celsius reading=21.5
+ts=2024-05-10T08:00:05Z device=thermostat-01 severity=INFO msg="Heartbeat OK"
+ts=2024-05-10T08:00:10Z user=user-42 door=door-A result=DENIED duration_ms=30
+```
+
+The timestamp is ignored. Extra fields do not affect classification. Blank,
+malformed, and unrecognized lines are skipped without diagnostic output.
 
 ## Parser
 
@@ -97,8 +112,9 @@ Record constructors enforce nonnull fields and finite sensor readings. A typed
 sensor name and returns a detached `Report("sensors", data)` containing count,
 minimum, median, average, maximum, and `std_dev`. No readings produces an empty map.
 
-Median averages the two middle values for even groups. Standard deviation uses
-the population formula (divide by N). Readings are retained for sorting. Decimal
+Median selects the middle sorted value for odd groups and averages the two
+middle values for even groups. Standard deviation uses the population formula
+`sqrt(sum((x - mean)^2) / N)`, dividing by N rather than N-1. Readings are retained for sorting. Decimal
 arithmetic avoids overflow in intermediate sums and squares; division and square
 root use `DECIMAL128` precision. Final values use `HALF_UP` rounding to one decimal,
 with whole numbers and zero normalized for JSON output. Snapshots do not mutate
@@ -132,3 +148,22 @@ three denied attempts on that door. Granted attempts do not contribute to flags.
 Both aggregators return empty report maps when no records exist, and detached,
 immutable snapshots otherwise. The runner collects all snapshots after buffered
 UTF-8 input reading and passes them to the configured output strategies.
+
+## Design document sources
+
+`docs/design.pdf` includes the problem statement, both pattern analyses, extension
+scenarios, and three UML sheets. Its prose source is `docs/build_design.py`;
+`docs/class-diagram.puml` is the editable diagram source, with rendered `uml-*.svg`
+files alongside it. The UML sheets use larger landscape pages to keep class names
+and relationships readable when zoomed or printed at their native size.
+
+Optional documentation rebuild (these tools are not application dependencies):
+
+```sh
+python3 -m pip install reportlab svglib pypdf
+java -jar /path/to/plantuml.jar -tsvg docs/class-diagram.puml
+mv docs/orchestration.svg docs/uml-orchestration.svg
+mv docs/classification.svg docs/uml-classification.svg
+mv docs/aggregation.svg docs/uml-aggregation.svg
+python3 docs/build_design.py
+```

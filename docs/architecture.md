@@ -1,6 +1,6 @@
 # Event Stream Analyzer architecture
 
-Status: architecture implemented through step 9, including the CLI, orchestration, typed routing, and JSON output. The final design PDF will be prepared after the implementation and diagram agree.
+Status: architecture implemented through step 9, including the CLI, orchestration, typed routing, and JSON output. The final design is available in [design.pdf](design.pdf).
 
 ## Problem and processing flow
 
@@ -25,7 +25,7 @@ Parsing, classification, aggregation, and output have separate responsibilities.
 
 All packages below are relative to `edu.sjsu.cmpe202.analyzer`.
 
-| Package | Planned class/interface | Responsibility |
+| Package | Class/interface | Responsibility |
 | --- | --- | --- |
 | root | `AnalyzerApplication` | Composition root: create dependencies, register handlers and aggregators, call the runner, and translate its status into a process exit code |
 | cli | `CliOptions` | Parse `--file` and `--outdir`; hold input and output paths |
@@ -45,7 +45,7 @@ All packages below are relative to `edu.sjsu.cmpe202.analyzer`.
 | output | `ReportWriter` | Strategy contract: `void write(Path outdir, List<Report> reports) throws IOException` |
 | output | `JsonReportWriter` | Serialize reports using Jackson with the required filenames, numeric representation, and two-space indentation |
 
-Planned record fields:
+Implemented record fields:
 
 - `SensorReading(String sensor, double reading)`
 - `DeviceEvent(String device, Severity severity)`
@@ -83,7 +83,7 @@ Use constructor injection and explicit registration. A dependency-injection fram
 
 The accepted order is sensor, device, access. Multiple valid category matches are unspecified in the brief; step 4 resolves this with first-valid-match precedence. An invalid sensor candidate does not prevent a valid device or access match later in the chain. A syntactically corrupt line never reaches the chain. See [behavior decisions](behavior-decisions.md) for duplicate-key rejection, finite numeric validation, rounding, and zero-count rules.
 
-`ClassificationChain.standard()` provides this default configuration. Its public list constructor copies the supplied handlers for immutable configuration and supports future record types. Application setup will select that configuration or supply its own list.
+`ClassificationChain.standard()` provides this default configuration. Its public list constructor copies the supplied handlers for immutable configuration and supports future record types. Application setup selects the standard configuration; extensions can supply their own list.
 
 A simpler alternative is a central `if/else` classifier. The chain is appropriate because new categories are an explicit extension requirement: adding a handler and registering it leaves the existing handlers and chain traversal unchanged.
 
@@ -111,7 +111,7 @@ The list belongs to `ClassificationChain`; individual handlers do not need mutab
 
 Registration creates a binding that uses `type.cast(record)` before calling `aggregator.accept(...)`. This keeps the runtime type check inside one generic adapter and avoids unchecked casts in the runner. Duplicate registrations are configuration errors. Dispatch of an unregistered record is also a configuration error, rather than silently losing a valid record.
 
-`AnalyzerApplication` registers each classifier and the matching model/aggregator binding. It passes the same aggregator instances to report collection so every accepted record contributes to the eventual snapshots. The dispatcher does not know about sensor, device, or access fields.
+`AnalyzerApplication` selects the standard classifier chain and registers each model/aggregator binding. It passes the same aggregator instances to report collection so every accepted record contributes to the eventual snapshots. The dispatcher does not know about sensor, device, or access fields.
 
 Do not use a sealed record hierarchy or exhaustive category switches: both would require changing core logic for every new record type.
 
@@ -127,7 +127,7 @@ Do not use a sealed record hierarchy or exhaustive category switches: both would
 
 | Change | Add | Modify in setup | Existing core logic |
 | --- | --- | --- | --- |
-| Network logs | `NetworkLog`, `NetworkLogClassifier`, `NetworkLogAggregator` with a new report name | Register its classifier and typed aggregator binding in `AnalyzerApplication` | Parser, chain traversal, dispatcher, existing aggregators, and generic JSON writer stay reusable |
+| Network logs | `NetworkLog`, `NetworkLogClassifier`, `NetworkLogAggregator`, and a `NetworkLogReport` schema model mapped into `Report("network", data)` | Supply an explicit classifier list and register its typed aggregator binding and snapshot source in `AnalyzerApplication` | Parser, chain traversal, dispatcher, existing aggregators, and generic JSON writer stay reusable |
 | JSON Lines input | `JsonLinesParser implements LineParser`, producing the same field map | Select the parser in `AnalyzerApplication`; extend CLI options if users must select the format | Classifiers, aggregators, and writers remain reusable |
 | CSV in addition to JSON | `CsvReportWriter implements ReportWriter`, defining table layouts and escaping | Supply a list of writers to the runner and invoke each writer for the same snapshots | Parsing, classification, aggregation, and existing JSON writer remain reusable |
 
@@ -143,7 +143,7 @@ To make simultaneous output formats available without changing runner logic late
 6. Test the runner with injected strategies and temporary files, then verify the packaged CLI.
 7. Update the UML and this document to match actual code before producing `docs/design.pdf`.
 
-The accompanying [PlantUML class diagram](class-diagram.puml) labels both patterns and shows the major relationships. Generic report detail classes and internal counting maps are omitted to keep the diagram readable.
+The accompanying [PlantUML class diagram](class-diagram.puml) labels both patterns and shows the major relationships. The class diagram is split into orchestration, classification, and aggregation sheets for readability; most private helpers and internal maps are omitted. The PDF is rebuilt from `build_design.py` and the three `uml-*.svg` renderings.
 
 ## Device and access aggregation (step 8)
 
