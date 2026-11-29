@@ -1,7 +1,8 @@
 # Event Stream Analyzer
 
 Java command-line project for analyzing IoT and smart-building event records.
-The current scaffold prints a startup message; event processing will be implemented next.
+The CLI scaffold prints a startup message. The key-value parser is implemented
+and unit tested; connecting event processing to the CLI is still planned.
 
 ## Requirements
 
@@ -42,7 +43,17 @@ Only Jackson is included for core application functionality. JUnit is test-scope
 See [the proposed architecture and pattern decisions](docs/architecture.md) and
 [the UML class diagram source](docs/class-diagram.puml). The design uses Strategy
 for input/output formats and Chain of Responsibility for classification.
-These documents describe planned components; the application remains a scaffold.
+These documents describe the target design; the parser is the first implemented component.
+
+## Parser
+
+`KeyValueLineParser` implements `LineParser`, returning an immutable field map or
+`Optional.empty()` for blank or malformed input. It supports quoted values with
+spaces, preserves extra fields, and rejects duplicate keys, unmatched quotes,
+and stray text. Spaces and tabs may separate fields. Empty values must be
+explicitly quoted (`msg=""`); backslashes are literal and quote escaping is unsupported.
+The parser does not require or validate `ts`, and leaves numeric and category
+validation to classifiers. A malformed line does not affect subsequent parses.
 
 ## Accepted behavior
 
