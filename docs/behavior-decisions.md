@@ -6,7 +6,7 @@ Status: accepted in step 4. Parsing, classification, all three aggregators, and 
 
 Follow the assignment's written rule over examples that retain `.0`: round sensor minimum, median, average, maximum, and population standard deviation to one decimal place, then remove a trailing `.0` when the rounded result is a whole number. Emit JSON numbers, never numeric strings. Counts and access decision times remain integers.
 
-Use `RoundingMode.HALF_UP`: an exact halfway value rounds away from zero. Calculate using unrounded readings and round only the final statistics. For double-based results, use `BigDecimal.valueOf(result).setScale(1, RoundingMode.HALF_UP)` rather than `new BigDecimal(double)`. Strip trailing zeros and serialize in plain numeric form. Normalize a result rounded to zero as `0`, including negative zero.
+With `RoundingMode.HALF_UP`, an exact halfway value rounds away from zero. Calculate using unrounded readings and round only the final statistics. Strip trailing zeros and serialize in plain numeric form. Normalize a result rounded to zero as `0`, including negative zero.
 
 Future output checks:
 
@@ -19,7 +19,7 @@ Future output checks:
 | `25.04` | `25` |
 | `-0.04` | `0` |
 
-Sensor aggregation converts each validated double with `BigDecimal.valueOf` and uses decimal arithmetic thereafter (`DECIMAL128` for division and square root). The rounding rule applies to the calculated value represented by the implementation; it does not recover arbitrary decimal precision already lost when parsing a double.
+Sensor aggregation converts each validated double with `BigDecimal.valueOf` and keeps sums and squares exact thereafter. The mean is divided directly to one decimal place. Standard deviation uses the exact variance numerator and a scaled integer square root to resolve the one-decimal rounding boundary. Input precision is limited to the original Java `double`.
 
 ## Multiple matching categories
 

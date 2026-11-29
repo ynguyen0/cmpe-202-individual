@@ -6,10 +6,9 @@ Run the complete check with:
 mvn clean verify
 ```
 
-Step 10 result: 143 unit/component tests and 3 packaged-JAR integration tests,
-146 total, with zero failures, errors, or skipped tests. Parameterized invocations
-are counted individually. The build targets Java 17. Step 12 additionally passed this full suite from a
-clean committed checkout under Oracle JDK 17.0.19.
+The grading review passed 146 unit/component tests and 3 packaged-JAR integration
+tests under Oracle JDK 17.0.19, for 149 total with zero failures, errors, or skips.
+Parameterized invocations are counted individually.
 
 `mvn test` runs unit/component tests. `mvn verify` additionally packages the
 executable JAR and runs `PackagedJarIT` in the integration-test phase using a
@@ -22,12 +21,13 @@ in `target/surefire-reports/`; packaged reports are in `target/packaged-test-rep
 | --- | --- |
 | Key-value and quoted-space parsing | `KeyValueLineParserTest`: valid fields, quoted spaces, malformed tokens, duplicate keys, unmatched quotes, recovery on the next line |
 | All three categories and precedence | `ClassificationTest`: required fields, finite numbers, enums, integer bounds, first valid match, handler extension |
-| Sensor statistics | `SensorAggregatorTest`: odd/even median, population deviation, single/repeated values, negative readings, separate groups, final rounding, extreme finite inputs |
+| Sensor statistics | `SensorAggregatorTest`: odd/even median, population deviation, single/repeated values, negative readings, separate groups, exact halfway rounding, large and extreme finite inputs |
 | Device statistics | `DeviceAggregatorTest`: global and device counts, all severity pairs and four-way ties, zero counts |
 | Access statistics | `AccessAggregatorTest`: small groups, exact nearest-rank boundaries, signed duration bounds, denied-user threshold, separation by door, granted attempts excluded from flags |
 | Routing | `RecordDispatcherTest`: bindings, missing/duplicate registration errors, custom record extension |
 | JSON formatting | `JsonReportWriterTest` and `AnalyzerApplicationTest`: exact two-space object/array indentation, UTF-8 and escaping, numeric tokens, empty objects, overwrite behavior |
 | CLI and filesystem failures | `AnalyzerApplicationTest` and `PackagedJarIT`: missing arguments, bad paths, output failures, actual nonzero process exits |
+| Invalid UTF-8 recovery | `AnalyzerApplicationTest`: discard the damaged line silently and process the valid records before and after it |
 | Empty input and missing categories | `AnalyzerApplicationTest`: empty and invalid-only input creates all three empty reports; sensor-only input leaves other reports empty |
 | Default output and executable packaging | `PackagedJarIT`: launches `java -jar` in an isolated working directory and checks all three files |
 | Assignment sample | `AssignmentSampleTest` and `PackagedJarIT`: independent expected JSON and accepted/skipped counts |

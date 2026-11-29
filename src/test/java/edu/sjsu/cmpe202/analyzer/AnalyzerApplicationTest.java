@@ -76,6 +76,23 @@ class AnalyzerApplicationTest {
     }
 
     @Test
+    void invalidUtf8DiscardsOnlyTheAffectedLine() throws Exception {
+        Path input = temporary.resolve("events.txt");
+        Path output = temporary.resolve("out");
+        ByteArrayOutputStream contents = new ByteArrayOutputStream();
+        contents.write("ts=t sensor=s reading=10\nts=t sensor=s reading=100 msg=\"".getBytes(StandardCharsets.UTF_8));
+        contents.write(0xff);
+        contents.write("\"\nts=t sensor=s reading=20 msg=\"\uFFFD 𐀀\"\n".getBytes(StandardCharsets.UTF_8));
+        Files.write(input, contents.toByteArray());
+
+        assertEquals(0, run("--file", input.toString(), "--outdir", output.toString()));
+        assertEquals(0, errors.size());
+        assertEquals(mapper.readTree("""
+                {"s":{"count":2,"minimum":10,"median":15,"average":15,"maximum":20,"std_dev":5}}
+                """), read(output, "sensors"));
+    }
+
+    @Test
     void outputUsesTwoSpaceIndentationAndNumericTokensAndOverwritesOldReports() throws Exception {
         Path input = temporary.resolve("events.txt");
         Path out = temporary.resolve("out");

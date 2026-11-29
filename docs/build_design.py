@@ -38,7 +38,7 @@ def footer(c, doc):
     c.drawRightString(564, 28, str(doc.page))
 
 title('Event Stream Analyzer')
-body('Design document | Java 17+ | Final implementation, step 11')
+body('Ynha Nguyen | CMPE 202, Sec 04 | Nov 29, 2026 | Java 17+')
 heading('Problem statement')
 body('Building systems produce mixed text records: measurements, device alerts, and door access attempts. '
      'Reading them manually makes it difficult to see measurement ranges, recurring alerts, or repeated access denials. '
@@ -47,7 +47,7 @@ body('Building systems produce mixed text records: measurements, device alerts, 
      'must fit into the same processing pipeline.')
 heading('Responsibilities and flow')
 body('<b>AnalyzerApplication</b> parses CliOptions, creates fresh dependencies, registers typed aggregator bindings, '
-     'and constructs AnalyzerRunner. The runner reads UTF-8 lines with a buffered reader, calls LineParser, then '
+     'and constructs AnalyzerRunner. The runner skips lines with UTF-8 encoding errors, calls LineParser, then '
      'RecordClassifier, and passes accepted EventRecord values to RecordDispatcher. After input closes, it collects '
      'each Aggregator snapshot and invokes the configured ReportWriter list.')
 body('<b>KeyValueLineParser</b> scans quoted and unquoted fields. The classification chain validates required fields and '
@@ -60,8 +60,9 @@ body('<b>RecordDispatcher</b> stores a Consumer per runtime class. Its generic r
 heading('Statistics and report boundaries')
 body('SensorAggregator groups by arbitrary sensor names and retains readings for sorting. Median selects the middle '
      'value, or averages two middle values for even N. Population deviation is sqrt(sum((x - mean)^2) / N). Validated '
-     'doubles are converted with BigDecimal.valueOf; division and square root use DECIMAL128. Only final results are '
-     'rounded to one decimal with HALF_UP, then whole numbers are normalized to omit .0.')
+     'doubles are converted with BigDecimal.valueOf. The mean divides directly to one decimal place, and a scaled '
+     'integer square root locates the standard deviation’s rounding boundary. Final values use HALF_UP and whole '
+     'numbers omit .0.')
 body('DeviceAggregator counts global severities and per-device severities. The most frequent severity wins; ties use '
      'CRITICAL &gt; ERROR &gt; WARN &gt; INFO. AccessAggregator groups by door, counts results and denied users, and retains '
      'durations for nearest-rank p50/p90/p99: sorted index ceil(p / 100 * N) - 1. At least three denials on the same '
@@ -132,7 +133,7 @@ body('Nonempty device reports include all four severity counts; each access door
      'created with two-space indentation. main exits 0 for success, 2 for argument errors, and 1 for I/O failures. '
      'Expected malformed-line failures are silent; configuration defects are not swallowed.')
 heading('Evidence and reproducibility')
-body('mvn clean verify runs 143 unit/component cases and 3 packaged-JAR cases: 146 passed in step 10. The exact '
+body('mvn clean verify runs 146 unit/component cases and 3 packaged-JAR cases. The exact '
      'assignment sample accepts 3 sensors, 4 device events, and 5 access records, skipping 2 lines. Independent '
      'expected JSON verifies every report, including user-42 flagged on door-A. README.md and '
      'docs/test-verification.md give commands and calculations. The next three UML sheets match the implemented '
