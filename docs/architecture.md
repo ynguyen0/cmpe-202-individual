@@ -1,6 +1,6 @@
 # Event Stream Analyzer architecture
 
-Status: architecture implemented through step 9, including the CLI, orchestration, typed routing, and JSON output. The final design is available in [design-document.pdf](design-document.pdf).
+Status: architecture implemented through step 9, including the CLI, orchestration, typed routing, and JSON output. The final design is available in [design.pdf](design.pdf).
 
 ## Problem and processing flow
 
@@ -141,7 +141,7 @@ To make simultaneous output formats available without changing runner logic late
 4. Verify dispatcher bindings and integration so accepted records reach the correct state.
 5. Verify report schemas, empty snapshots, JSON numeric formatting, and all three filenames.
 6. Test the runner with injected strategies and temporary files, then verify the packaged CLI.
-7. Update the UML and this document to match actual code before producing `docs/design-document.pdf`.
+7. Update the UML and this document to match actual code before producing `docs/design.pdf`.
 
 The accompanying [PlantUML class diagram](class-diagram.puml) labels both patterns and shows the major relationships. The class diagram is split into orchestration, classification, and aggregation sheets for readability; most private helpers and internal maps are omitted. The PDF is rebuilt from `build_design.py` and the three `uml-*.svg` renderings.
 

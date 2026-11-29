@@ -19,7 +19,7 @@ do not change application behavior.
 - Default output directory and explicit nested output directories worked.
 - Missing `--file` exited 2 with a clear message; nonexistent input exited 1.
   Automated packaged tests also verified output-directory failures.
-- Final `docs/design-document.pdf` opened and rendered on all seven pages.
+- Final `docs/design.pdf` opened and rendered on all seven pages.
   Its problem statement, pattern analysis, extension scenarios, and UML are present.
 - README and architecture PDF links now use the actual committed filename.
 - The optional PDF generator now writes `design-generated.pdf`, preserving the

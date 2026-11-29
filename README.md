@@ -62,7 +62,7 @@ Only Jackson is included for core application functionality. JUnit is test-scope
 See [the architecture and pattern decisions](docs/architecture.md) and
 [the UML class diagram source](docs/class-diagram.puml). The design uses Strategy
 for input/output formats and Chain of Responsibility for classification.
-The [design PDF](docs/design-document.pdf) presents the problem, pattern trade-offs, final UML,
+The [design PDF](docs/design.pdf) presents the problem, pattern trade-offs, final UML,
 and concrete extension scenarios. The diagram source is editable in PlantUML.
 
 ## Input syntax
@@ -151,14 +151,14 @@ UTF-8 input reading and passes them to the configured output strategies.
 
 ## Design document sources
 
-`docs/design-document.pdf` includes the problem statement, both pattern analyses, extension
+`docs/design.pdf` includes the problem statement, both pattern analyses, extension
 scenarios, and three UML sheets. Its original prose source is `docs/build_design.py`;
 `docs/class-diagram.puml` is the editable diagram source, with rendered `uml-*.svg`
 files alongside it. The UML sheets use larger landscape pages to keep class names
 and relationships readable when zoomed or printed at their native size.
 
 The submitted PDF was separately formatted. The optional script produces
-`docs/design-generated.pdf` and preserves `docs/design-document.pdf`. These tools
+`docs/design-generated.pdf` and preserves `docs/design.pdf`. These tools
 are not application dependencies:
 
 ```sh

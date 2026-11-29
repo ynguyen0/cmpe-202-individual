@@ -1,5 +1,5 @@
 """Build design-generated.pdf from this prose source and the adjacent rendered UML SVGs.
-The separately formatted submission is design-document.pdf; this script preserves it.
+The separately formatted submission is design.pdf; this script preserves it.
 
 Documentation-only dependencies: reportlab, svglib, pypdf.
 Regenerate SVGs with PlantUML: java -jar plantuml.jar -tsvg class-diagram.puml
