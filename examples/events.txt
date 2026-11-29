@@ -1,0 +1,8 @@
+ts=2024-05-10T08:00:00Z sensor=temperature_celsius reading=10
+ts=2024-05-10T08:00:01Z sensor=temperature_celsius reading=20
+ts=2024-05-10T08:00:02Z severity=INFO device=thermostat-01 msg="Heartbeat OK"
+ts=2024-05-10T08:00:03Z user=user-42 door=door-A result=DENIED duration_ms=30
+ts=2024-05-10T08:00:04Z user=user-42 door=door-A result=DENIED duration_ms=10
+ts=2024-05-10T08:00:05Z user=user-42 door=door-A result=DENIED duration_ms=20
+ts=2024-05-10T08:00:06Z user=user-17 door=door-A result=GRANTED duration_ms=40
+ts=2024-05-10T08:00:07Z ###CORRUPTED###

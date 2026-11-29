@@ -1,6 +1,6 @@
 # Behavior decisions
 
-Status: accepted in step 4. Parsing, classification, and all three aggregators are implemented and tested through step 8, including sensor rounding and zero-count/empty-report data. JSON file generation and formatting remain for the output step.
+Status: accepted in step 4. Parsing, classification, all three aggregators, and JSON file output are implemented and tested through step 9, including sensor rounding and zero-count/empty-report formatting.
 
 ## Numeric formatting and rounding
 

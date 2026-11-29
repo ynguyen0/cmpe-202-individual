@@ -1,9 +1,8 @@
 # Event Stream Analyzer
 
 Java command-line project for analyzing IoT and smart-building event records.
-The CLI scaffold prints a startup message. Parsing, typed records, and
-classification and all three aggregators are implemented and unit tested; connecting event processing
-to the CLI is still planned.
+The application reads mixed event records and writes sensor, device, and access
+reports as JSON. Parsing, classification, aggregation, and CLI output are implemented.
 
 ## Requirements
 
@@ -23,18 +22,26 @@ This runs JUnit 5 tests and packages Jackson and the application into an executa
 ## Run
 
 ```sh
-java -jar target/analyzer.jar
+java -jar target/analyzer.jar --file examples/events.txt --outdir results/
 ```
 
-Expected scaffold output: `Event Stream Analyzer is ready.`
-The planned `--file` and `--outdir` arguments are not implemented yet.
+`--file <path>` is required. `--outdir <directory>` is optional and defaults to the
+current directory. Quote paths containing spaces. Output directories are created
+as needed; existing report files are overwritten.
+
+The command creates `sensors.json`, `devices.json`, and `access.json`, including
+`{}` for categories with no valid records. JSON is UTF-8 with two-space indentation.
+Successful runs are silent and exit with code 0. Malformed or unrecognized lines
+are silently skipped. Usage errors exit with code 2; input/output failures exit
+with code 1 and a clear message on stderr. A failure during writing can leave
+some output files updated; the three-file write is not transactional.
 
 ## Project structure
 
 - `src/main/java/edu/sjsu/cmpe202/analyzer/`: entry point and packages for CLI, parsing, classification, models, aggregation, and output
 - `src/test/java/`: JUnit 5 tests
 - `src/test/resources/`: future test fixtures
-- `examples/`: future sample inputs
+- `examples/`: runnable sample input
 - `docs/`: future design PDF and UML source
 
 Only Jackson is included for core application functionality. JUnit is test-scoped.
@@ -44,7 +51,7 @@ Only Jackson is included for core application functionality. JUnit is test-scope
 See [the proposed architecture and pattern decisions](docs/architecture.md) and
 [the UML class diagram source](docs/class-diagram.puml). The design uses Strategy
 for input/output formats and Chain of Responsibility for classification.
-These documents describe the target design; parsing, classification, and all three aggregators are implemented.
+These documents describe the architecture implemented through step 9. The final design PDF remains planned.
 
 ## Parser
 
@@ -70,8 +77,8 @@ The chain also accepts an explicit list of handlers for extensions.
 Handlers ignore timestamps and extra fields. An invalid candidate allows the next
 handler to try; malformed syntax and duplicate keys are rejected by the parser
 before classification. Expected validation failures return empty results silently.
-Record constructors enforce nonnull fields and finite sensor readings. Aggregator
-routing and CLI integration will be added in later steps.
+Record constructors enforce nonnull fields and finite sensor readings. A typed
+`RecordDispatcher` routes each accepted record to its registered aggregator.
 
 ## Sensor aggregation
 
@@ -89,7 +96,7 @@ accumulated readings and remain unchanged when additional readings arrive.
 ## Accepted behavior
 
 The [step 4 behavior decisions](docs/behavior-decisions.md) define the contract for
-future implementation and tests:
+implementation and tests:
 
 - Round final sensor statistics to one decimal using `HALF_UP`, then omit `.0` for whole numbers. Emit JSON numbers.
 - Classify once using the first valid match: sensor, then device, then access.
@@ -112,4 +119,5 @@ Each door includes both result counts and a sorted list of users with at least
 three denied attempts on that door. Granted attempts do not contribute to flags.
 
 Both aggregators return empty report maps when no records exist, and detached,
-immutable snapshots otherwise. File output and CLI integration are still planned.
+immutable snapshots otherwise. The runner collects all snapshots after buffered
+UTF-8 input reading and passes them to the configured output strategies.
