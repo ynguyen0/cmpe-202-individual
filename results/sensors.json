@@ -1,0 +1,10 @@
+{
+  "temperature_celsius" : {
+    "average" : 15,
+    "minimum" : 10,
+    "count" : 2,
+    "median" : 15,
+    "maximum" : 20,
+    "std_dev" : 5
+  }
+}

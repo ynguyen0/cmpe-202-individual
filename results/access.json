@@ -1,0 +1,18 @@
+{
+  "door-A" : {
+    "decision_times" : {
+      "min" : 10,
+      "50_percentile" : 20,
+      "max" : 40,
+      "90_percentile" : 40,
+      "99_percentile" : 40
+    },
+    "flagged_users" : [
+      "user-42"
+    ],
+    "results" : {
+      "GRANTED" : 1,
+      "DENIED" : 3
+    }
+  }
+}

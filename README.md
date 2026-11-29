@@ -18,11 +18,22 @@ mvn clean verify
 ```
 
 This runs JUnit 5 tests and packages Jackson and the application into an executable JAR.
+It also launches the packaged JAR for integration tests. `mvn test` runs only the
+unit/component suite. See [test coverage and sample calculations](docs/test-verification.md)
+for the verification checklist and independently calculated expected reports.
+
+The full suite currently passes 146 tests (143 unit/component cases and 3 packaged-JAR cases).
 
 ## Run
 
 ```sh
 java -jar target/analyzer.jar --file examples/events.txt --outdir results/
+```
+
+For the assignment's exact sample input:
+
+```sh
+java -jar target/analyzer.jar --file examples/assignment-sample.txt --outdir target/sample-results
 ```
 
 `--file <path>` is required. `--outdir <directory>` is optional and defaults to the

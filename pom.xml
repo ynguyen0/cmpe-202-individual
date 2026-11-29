@@ -38,6 +38,17 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.5.2</version>
+        <executions>
+          <execution>
+            <id>packaged-jar-tests</id>
+            <phase>integration-test</phase>
+            <goals><goal>test</goal></goals>
+            <configuration>
+              <includes><include>**/*IT.java</include></includes>
+              <reportsDirectory>${project.build.directory}/packaged-test-reports</reportsDirectory>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
