@@ -1,6 +1,6 @@
 # Event Stream Analyzer architecture
 
-Status: proposed design for implementation. The current application is still the step 2 scaffold; the classes and contracts below describe the next implementation steps. The final design PDF will be prepared after the implementation and diagram agree.
+Status: target design with parsing, typed models, and classification implemented through step 6. The CLI remains a scaffold; orchestration, aggregation, routing, and output are planned. The final design PDF will be prepared after the implementation and diagram agree.
 
 ## Problem and processing flow
 
@@ -80,6 +80,8 @@ Use constructor injection and explicit registration. A dependency-injection fram
 `ClassificationChain` implements a list-based Chain of Responsibility. Its handlers implement `RecordClassifier`. For each parsed line, it calls handlers in order and returns as soon as one returns a valid record. An empty result means that handler cannot classify the line, so the next handler gets a chance. If every handler declines, the line is skipped silently.
 
 The accepted order is sensor, device, access. Multiple valid category matches are unspecified in the brief; step 4 resolves this with first-valid-match precedence. An invalid sensor candidate does not prevent a valid device or access match later in the chain. A syntactically corrupt line never reaches the chain. See [behavior decisions](behavior-decisions.md) for duplicate-key rejection, finite numeric validation, rounding, and zero-count rules.
+
+`ClassificationChain.standard()` provides this default configuration. Its public list constructor copies the supplied handlers for immutable configuration and supports future record types. Application setup will select that configuration or supply its own list.
 
 A simpler alternative is a central `if/else` classifier. The chain is appropriate because new categories are an explicit extension requirement: adding a handler and registering it leaves the existing handlers and chain traversal unchanged.
 

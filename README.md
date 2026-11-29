@@ -1,8 +1,9 @@
 # Event Stream Analyzer
 
 Java command-line project for analyzing IoT and smart-building event records.
-The CLI scaffold prints a startup message. The key-value parser is implemented
-and unit tested; connecting event processing to the CLI is still planned.
+The CLI scaffold prints a startup message. Parsing, typed records, and
+classification are implemented and unit tested; connecting event processing
+to the CLI is still planned.
 
 ## Requirements
 
@@ -43,7 +44,7 @@ Only Jackson is included for core application functionality. JUnit is test-scope
 See [the proposed architecture and pattern decisions](docs/architecture.md) and
 [the UML class diagram source](docs/class-diagram.puml). The design uses Strategy
 for input/output formats and Chain of Responsibility for classification.
-These documents describe the target design; the parser is the first implemented component.
+These documents describe the target design; parsing and classification are implemented.
 
 ## Parser
 
@@ -54,6 +55,23 @@ and stray text. Spaces and tabs may separate fields. Empty values must be
 explicitly quoted (`msg=""`); backslashes are literal and quote escaping is unsupported.
 The parser does not require or validate `ts`, and leaves numeric and category
 validation to classifiers. A malformed line does not affect subsequent parses.
+
+## Classification
+
+`ClassificationChain.standard()` tries sensor, device, and access handlers in
+order, returning the first valid immutable `EventRecord` or `Optional.empty()`.
+The chain also accepts an explicit list of handlers for extensions.
+
+- `SensorReading` requires `sensor` and a finite numeric `reading`.
+- `DeviceEvent` requires `device` and an exact uppercase `Severity` value.
+- `AccessRecord` requires `user`, `door`, an exact uppercase `AccessResult`, and
+  an integer `duration_ms` representable as a Java `long`. Negative durations are allowed.
+
+Handlers ignore timestamps and extra fields. An invalid candidate allows the next
+handler to try; malformed syntax and duplicate keys are rejected by the parser
+before classification. Expected validation failures return empty results silently.
+Record constructors enforce nonnull fields and finite sensor readings. Aggregator
+routing and CLI integration will be added in later steps.
 
 ## Accepted behavior
 
