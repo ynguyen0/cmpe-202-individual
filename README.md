@@ -2,7 +2,7 @@
 
 Java command-line project for analyzing IoT and smart-building event records.
 The CLI scaffold prints a startup message. Parsing, typed records, and
-classification are implemented and unit tested; connecting event processing
+classification and sensor aggregation are implemented and unit tested; connecting event processing
 to the CLI is still planned.
 
 ## Requirements
@@ -44,7 +44,7 @@ Only Jackson is included for core application functionality. JUnit is test-scope
 See [the proposed architecture and pattern decisions](docs/architecture.md) and
 [the UML class diagram source](docs/class-diagram.puml). The design uses Strategy
 for input/output formats and Chain of Responsibility for classification.
-These documents describe the target design; parsing and classification are implemented.
+These documents describe the target design; parsing, classification, and sensor aggregation are implemented.
 
 ## Parser
 
@@ -72,6 +72,19 @@ handler to try; malformed syntax and duplicate keys are rejected by the parser
 before classification. Expected validation failures return empty results silently.
 Record constructors enforce nonnull fields and finite sensor readings. Aggregator
 routing and CLI integration will be added in later steps.
+
+## Sensor aggregation
+
+`SensorAggregator` implements `Aggregator<SensorReading>`. It groups readings by
+sensor name and returns a detached `Report("sensors", data)` containing count,
+minimum, median, average, maximum, and `std_dev`. No readings produces an empty map.
+
+Median averages the two middle values for even groups. Standard deviation uses
+the population formula (divide by N). Readings are retained for sorting. Decimal
+arithmetic avoids overflow in intermediate sums and squares; division and square
+root use `DECIMAL128` precision. Final values use `HALF_UP` rounding to one decimal,
+with whole numbers and zero normalized for JSON output. Snapshots do not mutate
+accumulated readings and remain unchanged when additional readings arrive.
 
 ## Accepted behavior
 
