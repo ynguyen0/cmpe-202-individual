@@ -1,4 +1,5 @@
-"""Rebuild design.pdf from this prose source and the adjacent rendered UML SVGs.
+"""Build design-generated.pdf from this prose source and the adjacent rendered UML SVGs.
+The separately formatted submission is design-document.pdf; this script preserves it.
 
 Documentation-only dependencies: reportlab, svglib, pypdf.
 Regenerate SVGs with PlantUML: java -jar plantuml.jar -tsvg class-diagram.puml
@@ -163,6 +164,6 @@ for number, name in enumerate(['orchestration', 'classification', 'aggregation']
     c.save()
     writer.append(PdfReader(page))
 writer.add_metadata({'/Title': 'Event Stream Analyzer - Design', '/Subject': 'Architecture, design patterns, UML, and extensibility'})
-with (ROOT / 'design.pdf').open('wb') as output:
+with (ROOT / 'design-generated.pdf').open('wb') as output:
     writer.write(output)
-print(f'Created {ROOT / "design.pdf"}: {len(writer.pages)} pages')
+print(f'Created {ROOT / "design-generated.pdf"}: {len(writer.pages)} pages')

@@ -8,8 +8,8 @@ mvn clean verify
 
 Step 10 result: 143 unit/component tests and 3 packaged-JAR integration tests,
 146 total, with zero failures, errors, or skipped tests. Parameterized invocations
-are counted individually. The build targets Java 17; this verification used the
-locally configured newer JDK, not a separate Java 17 runtime.
+are counted individually. The build targets Java 17. Step 12 additionally passed this full suite from a
+clean committed checkout under Oracle JDK 17.0.19.
 
 `mvn test` runs unit/component tests. `mvn verify` additionally packages the
 executable JAR and runs `PackagedJarIT` in the integration-test phase using a
