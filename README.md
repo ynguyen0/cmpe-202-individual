@@ -2,7 +2,7 @@
 
 Java command-line project for analyzing IoT and smart-building event records.
 The CLI scaffold prints a startup message. Parsing, typed records, and
-classification and sensor aggregation are implemented and unit tested; connecting event processing
+classification and all three aggregators are implemented and unit tested; connecting event processing
 to the CLI is still planned.
 
 ## Requirements
@@ -44,7 +44,7 @@ Only Jackson is included for core application functionality. JUnit is test-scope
 See [the proposed architecture and pattern decisions](docs/architecture.md) and
 [the UML class diagram source](docs/class-diagram.puml). The design uses Strategy
 for input/output formats and Chain of Responsibility for classification.
-These documents describe the target design; parsing, classification, and sensor aggregation are implemented.
+These documents describe the target design; parsing, classification, and all three aggregators are implemented.
 
 ## Parser
 
@@ -98,3 +98,18 @@ future implementation and tests:
 - Nonempty device reports include all four severity counts. Each access door includes both result counts, including zeros.
 - An empty record category produces `{}`; all three output files are always created.
 - Allow negative readings and arbitrary sensor names; do not impose additional domain restrictions.
+
+## Device and access aggregation
+
+`DeviceAggregator` reports global severity counts and per-device totals and most
+frequent severity. Frequency ties select `CRITICAL > ERROR > WARN > INFO`.
+Nonempty reports include all four severity counts, including zeros.
+
+`AccessAggregator` groups decision times and result counts by door. Percentiles
+use nearest rank: sort N durations and select index `ceil(p / 100 * N) - 1`.
+For `[10, 20, 30, 40]`, the 50th percentile is 20; the median would be 25.
+Each door includes both result counts and a sorted list of users with at least
+three denied attempts on that door. Granted attempts do not contribute to flags.
+
+Both aggregators return empty report maps when no records exist, and detached,
+immutable snapshots otherwise. File output and CLI integration are still planned.

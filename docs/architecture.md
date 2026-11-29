@@ -1,6 +1,6 @@
 # Event Stream Analyzer architecture
 
-Status: target design with parsing, typed models, classification, and sensor aggregation implemented through step 7. `Aggregator` and format-neutral `Report` contracts are also implemented. The CLI remains a scaffold; orchestration, other aggregators, routing, and output writing are planned. The final design PDF will be prepared after the implementation and diagram agree.
+Status: target design with parsing, typed models, classification, and all three aggregators implemented through step 8. `Aggregator` and format-neutral `Report` contracts are also implemented. The CLI remains a scaffold; orchestration, routing, and output writing are planned. The final design PDF will be prepared after the implementation and diagram agree.
 
 ## Problem and processing flow
 
@@ -144,3 +144,22 @@ To make simultaneous output formats available without changing runner logic late
 7. Update the UML and this document to match actual code before producing `docs/design.pdf`.
 
 The accompanying [PlantUML class diagram](class-diagram.puml) labels both patterns and shows the major relationships. Generic report detail classes and internal counting maps are omitted to keep the diagram readable.
+
+## Device and access aggregation (step 8)
+
+`DeviceAggregator` keeps global severity counts and per-device severity counts.
+Snapshots include every severity for nonempty input and select each device's most
+frequent severity by count, then explicit severity priority. No device events
+produces an empty report map.
+
+`AccessAggregator` keeps durations, result counts, and denied-user counts per door.
+It sorts a copy of durations and computes nearest-rank indices with integer
+arithmetic: `(percent * (long) N + 99) / 100 - 1`. This is equivalent to
+`ceil(percent / 100 * N) - 1` without floating-point boundary errors. Counts include
+both results, flags include users with at least three denials on that door, and
+flag lists are sorted and unique. No access records produces an empty report map.
+
+Both aggregators return detached immutable nested snapshots and use long event
+counts. Access durations retain the full signed long range without arithmetic
+on the durations themselves. All three aggregators are ready for routing and
+writer integration; they do not perform file I/O.

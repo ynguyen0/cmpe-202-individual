@@ -1,6 +1,6 @@
 # Behavior decisions
 
-Status: accepted in step 4. Parsing, classification, and sensor statistics/rounding are implemented and tested through step 7. Other aggregation and output decisions remain the contract for later steps.
+Status: accepted in step 4. Parsing, classification, and all three aggregators are implemented and tested through step 8, including sensor rounding and zero-count/empty-report data. JSON file generation and formatting remain for the output step.
 
 ## Numeric formatting and rounding
 
