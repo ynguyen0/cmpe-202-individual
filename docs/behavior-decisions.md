@@ -1,6 +1,6 @@
 # Behavior decisions
 
-Status: accepted in step 4. Parsing and classification decisions are implemented and tested through step 6. Aggregation and output decisions remain the contract for later steps.
+Status: accepted in step 4. Parsing, classification, and sensor statistics/rounding are implemented and tested through step 7. Other aggregation and output decisions remain the contract for later steps.
 
 ## Numeric formatting and rounding
 
@@ -19,7 +19,7 @@ Future output checks:
 | `25.04` | `25` |
 | `-0.04` | `0` |
 
-The rounding rule applies to the calculated value represented by the implementation; it does not recover arbitrary decimal precision already lost in double arithmetic.
+Sensor aggregation converts each validated double with `BigDecimal.valueOf` and uses decimal arithmetic thereafter (`DECIMAL128` for division and square root). The rounding rule applies to the calculated value represented by the implementation; it does not recover arbitrary decimal precision already lost when parsing a double.
 
 ## Multiple matching categories
 

@@ -1,6 +1,6 @@
 # Event Stream Analyzer architecture
 
-Status: target design with parsing, typed models, and classification implemented through step 6. The CLI remains a scaffold; orchestration, aggregation, routing, and output are planned. The final design PDF will be prepared after the implementation and diagram agree.
+Status: target design with parsing, typed models, classification, and sensor aggregation implemented through step 7. `Aggregator` and format-neutral `Report` contracts are also implemented. The CLI remains a scaffold; orchestration, other aggregators, routing, and output writing are planned. The final design PDF will be prepared after the implementation and diagram agree.
 
 ## Problem and processing flow
 
@@ -54,6 +54,8 @@ Planned record fields:
 The timestamp and extra fields do not need to be carried into these models because they do not affect aggregation. Malformed syntax is a parser concern; required keys and numeric/enum validity are classifier concerns.
 
 Report names are `sensors`, `devices`, and `access`. A writer adds its format extension. Report data uses the assignment's field names. Sensor calculations retain precision until report construction, where decimal results are rounded and whole-number results are normalized. Jackson handles serialization rather than statistical calculations. Empty aggregators return an empty map so their output is exactly an empty JSON object in meaning.
+
+`SensorAggregator` converts validated doubles with `BigDecimal.valueOf`, retains decimal readings per sensor, and sorts a copy at snapshot time. It computes sums, median, and squared deviations without double overflow, using `DECIMAL128` for division and square root. It rounds only final report statistics with `HALF_UP` and normalizes whole numbers to scale zero. Each sensor's statistics map and the top-level report map are immutable. `Report` copies the outer map; each aggregator is responsible for detaching its nested values.
 
 ## Pattern 1: Strategy
 
