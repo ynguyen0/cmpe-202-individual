@@ -43,3 +43,16 @@ See [the proposed architecture and pattern decisions](docs/architecture.md) and
 [the UML class diagram source](docs/class-diagram.puml). The design uses Strategy
 for input/output formats and Chain of Responsibility for classification.
 These documents describe planned components; the application remains a scaffold.
+
+## Accepted behavior
+
+The [step 4 behavior decisions](docs/behavior-decisions.md) define the contract for
+future implementation and tests:
+
+- Round final sensor statistics to one decimal using `HALF_UP`, then omit `.0` for whole numbers. Emit JSON numbers.
+- Classify once using the first valid match: sensor, then device, then access.
+- Reject lines containing duplicate keys, including repeated extra keys.
+- Sensor readings must be finite; reject `NaN`, infinity, and overflow to infinity.
+- Nonempty device reports include all four severity counts. Each access door includes both result counts, including zeros.
+- An empty record category produces `{}`; all three output files are always created.
+- Allow negative readings and arbitrary sensor names; do not impose additional domain restrictions.
