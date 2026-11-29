@@ -112,7 +112,7 @@ AnalyzerApplication ..> JsonReportWriter : configures
 
 note bottom of ClassificationChain
   First valid match wins.
-  Proposed order: sensor, device, access.
+  Accepted order: sensor, device, access.
   Unmatched lines are skipped silently.
 end note
 note bottom of RecordDispatcher

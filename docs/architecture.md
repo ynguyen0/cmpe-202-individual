@@ -79,7 +79,7 @@ Use constructor injection and explicit registration. A dependency-injection fram
 
 `ClassificationChain` implements a list-based Chain of Responsibility. Its handlers implement `RecordClassifier`. For each parsed line, it calls handlers in order and returns as soon as one returns a valid record. An empty result means that handler cannot classify the line, so the next handler gets a chance. If every handler declines, the line is skipped silently.
 
-The planned order is sensor, device, access, matching the brief's presentation. Multiple valid category matches are unspecified in the brief; this first-valid-match policy is a proposed assumption to finalize in step 4. An invalid sensor candidate does not prevent a valid device or access match later in the chain. A syntactically corrupt line never reaches the chain.
+The accepted order is sensor, device, access. Multiple valid category matches are unspecified in the brief; step 4 resolves this with first-valid-match precedence. An invalid sensor candidate does not prevent a valid device or access match later in the chain. A syntactically corrupt line never reaches the chain. See [behavior decisions](behavior-decisions.md) for duplicate-key rejection, finite numeric validation, rounding, and zero-count rules.
 
 A simpler alternative is a central `if/else` classifier. The chain is appropriate because new categories are an explicit extension requirement: adding a handler and registering it leaves the existing handlers and chain traversal unchanged.
 
