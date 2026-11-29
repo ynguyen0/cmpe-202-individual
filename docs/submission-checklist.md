@@ -32,7 +32,7 @@ on a machine without a populated cache.
 
 ## Submission
 
-Repository link: https://github.com/ynguyen0/cmope-202-individual
+Repository link: https://github.com/ynguyen0/cmpe-202-individual
 
 Submit that link to the appropriate Canvas assignment and confirm the submission
 receipt. Canvas submission has not been performed: no course/assignment destination
